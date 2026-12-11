@@ -61,10 +61,8 @@ def discover_ollama_models(ollama_url: str = "http://127.0.0.1:11434") -> list[s
     except Exception:
         pass
 
-    models_dir = os.environ.get("OLLAMA_MODELS") or (
-        r"D:\Ollama_Models" if Path(r"D:\Ollama_Models").is_dir() else None
-    )
-    if models_dir:
+    models_dir = os.environ.get("OLLAMA_MODELS")
+    if models_dir and Path(models_dir).is_dir():
         lib_dir = Path(models_dir) / "manifests" / "registry.ollama.ai" / "library"
         if lib_dir.is_dir():
             for model_dir in sorted(lib_dir.iterdir()):

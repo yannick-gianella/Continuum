@@ -69,10 +69,8 @@ class OllamaAdapter(AgentAdapter):
         if self.base_url != "http://127.0.0.1:11434":
             return self.base_url
 
-        models_dir = os.environ.get("OLLAMA_MODELS") or (
-            r"D:\Ollama_Models" if Path(r"D:\Ollama_Models").is_dir() else None
-        )
-        if not models_dir:
+        models_dir = os.environ.get("OLLAMA_MODELS")
+        if not models_dir or not Path(models_dir).is_dir():
             return self.base_url
 
         temp_url = "http://127.0.0.1:11435"

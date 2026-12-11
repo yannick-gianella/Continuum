@@ -66,24 +66,6 @@ def main() -> None:
         cfg.source_provider: build_adapter(cfg.source_provider, workspace, session_id=session_id, config=cfg),
         cfg.target_provider: build_adapter(cfg.target_provider, workspace, config=cfg),
     }
-    # If a partial Qwen output exists in the workspace, register it as the active source session
-    partial_qwen = workspace / "qwen_partial_output.txt"
-    src_adapter = adapters[cfg.source_provider]
-    if cfg.source_provider.startswith("ollama/") and partial_qwen.is_file() and hasattr(src_adapter, "sessions"):
-        from continuum.adapters.ollama_adapter import OllamaSessionRecord
-        src_adapter.sessions[session_id] = OllamaSessionRecord(  # type: ignore[attr-defined]
-            session_id=session_id,
-            workspace_path=str(workspace),
-            prompt="Analyze the 4 documents in docs/*.txt in Italian JSON and explain the main themes.",
-            response_text=partial_qwen.read_text(encoding="utf-8"),
-            read_only=False,
-            eval_count=10,
-            done_reason="length",
-            goal="Complete Qwen 7B's interrupted answer (truncated at 10 tokens in qwen_partial_output.txt).",
-            constraints=["Continue from qwen_partial_output.txt without restarting from scratch"],
-            completed=["Qwen 2.5 7B generated first 10 tokens"],
-            pending=["Finish the full analysis of docs/doc1.txt..doc4.txt in JSON"],
-        )
     ctx = BridgeContext(
         project_id=workspace.name,
         workspace_path=workspace,
