@@ -19,6 +19,7 @@ from continuum.adapters import (
     ExternalProviderAdapter,
     MockSessionState,
     OllamaAdapter,
+    WebChatAdapter,
 )
 from continuum.models import QuotaStatus
 
@@ -82,6 +83,7 @@ def list_available_providers(ollama_url: str = "http://127.0.0.1:11434") -> list
         {"id": "codex", "label": "OpenAI — Codex (App Server / CLI)", "kind": "agent", "target_only": False},
         {"id": "antigravity", "label": "Google — Antigravity CLI", "kind": "agent", "target_only": False},
         {"id": "antigravity-conv", "label": "Google — Antigravity (New Conversation)", "kind": "agent", "target_only": True},
+        {"id": "web-chat", "label": "Web Chat (DeepSeek / ChatGPT / Claude — Copy Prompt)", "kind": "web", "target_only": True},
     ]
     for spec in PROVIDER_CATALOG.values():
         providers.append({"id": spec.id, "label": spec.label, "kind": spec.kind, "target_only": False})
@@ -137,6 +139,8 @@ def build_adapter(
         adapter = AntigravityAdapter(use_real_cli=True, quota=QuotaStatus.AVAILABLE)
     elif provider_id == "antigravity-conv":
         adapter = AntigravityConversationAdapter()
+    elif provider_id == "web-chat":
+        adapter = WebChatAdapter()
     elif provider_id in PROVIDER_CATALOG:
         adapter = ExternalProviderAdapter(PROVIDER_CATALOG[provider_id], use_real_cli=True)
     elif provider_id.startswith("ollama/"):

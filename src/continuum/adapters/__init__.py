@@ -10,6 +10,7 @@ from continuum.adapters.provider_adapter import (
     PROVIDER_CATALOG,
     ExternalProviderAdapter,
     ProviderSpec,
+    WebChatAdapter,
     send_jsonrpc_request,
 )
 
@@ -26,5 +27,6 @@ __all__ = [
     "PROVIDER_CATALOG",
     "ProviderSpec",
     "UnsupportedOperationError",
+    "WebChatAdapter",
     "send_jsonrpc_request",
 ]

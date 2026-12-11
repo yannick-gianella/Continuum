@@ -270,7 +270,15 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
               <div class="actions">
                 <button class="primary" id="btn-transfer" onclick="transferWorkstate()">&#8644; Transfer workstate now</button>
                 <button id="btn-approve" onclick="approveHandoff()" style="display:none;">&#10003; Approve handoff</button>
+                <button id="btn-copy-prompt" onclick="copyHandoffPrompt()" style="display:none;">&#128203; Copy Handoff Prompt</button>
                 <button onclick="suspendBridge()" class="danger" style="margin-left:auto;">Suspend</button>
+              </div>
+              <div id="web-links-wrap" style="display:none;margin-top:10px;font-size:12px;color:var(--muted);">
+                Open web chat &amp; paste (<code>Ctrl+V</code>):
+                <a href="https://chat.deepseek.com" target="_blank" style="color:#14b8a6;margin-left:6px;">DeepSeek</a> &middot;
+                <a href="https://chatgpt.com" target="_blank" style="color:#14b8a6;">ChatGPT</a> &middot;
+                <a href="https://claude.ai" target="_blank" style="color:#14b8a6;">Claude</a> &middot;
+                <a href="https://gemini.google.com" target="_blank" style="color:#14b8a6;">Gemini</a>
               </div>
             </div>
           </div>
@@ -582,6 +590,12 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       btnApprove.style.display = st.pending_approval_checkpoint ? 'inline-block' : 'none';
       if (st.pending_approval_checkpoint) btnApprove.classList.add('primary');
 
+      const btnCopy = document.getElementById('btn-copy-prompt');
+      const webLinks = document.getElementById('web-links-wrap');
+      const hasCp = !!st.last_checkpoint_id;
+      btnCopy.style.display = hasCp ? 'inline-block' : 'none';
+      webLinks.style.display = (hasCp && st.target_provider === 'web-chat') ? 'block' : 'none';
+
       const tgtAgent = st.agents[st.target_provider] || {};
       const warnings = [];
       if (tgtAgent.authenticated !== true) warnings.push(`Target (${st.target_provider}) not yet authenticated: will run in simulated fallback.`);
@@ -616,6 +630,17 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       await fetch('/api/handoff/approve', { method: 'POST' });
       showToast('Handoff approved!');
       await refresh();
+    }
+
+    async function copyHandoffPrompt() {
+      const st = await (await fetch('/api/status')).json();
+      if (!st.last_checkpoint_id) {
+        showToast('No checkpoint available yet.');
+        return;
+      }
+      const data = await (await fetch(`/api/checkpoints/${st.last_checkpoint_id}/prompt`)).json();
+      await navigator.clipboard.writeText(data.prompt || '');
+      showToast(`Handoff prompt (${st.last_checkpoint_id}) copied to clipboard!`);
     }
 
     async function toggleFailover() {
@@ -823,6 +848,16 @@ def create_app(supervisor: Supervisor) -> FastAPI:
         if not manifest:
             raise HTTPException(status_code=404, detail="Checkpoint not found")
         return manifest.model_dump()
+
+    @app.get("/api/checkpoints/{checkpoint_id}/prompt")
+    def get_checkpoint_prompt(checkpoint_id: str) -> dict[str, str]:
+        manifest = supervisor.store.load_manifest(checkpoint_id)
+        if not manifest:
+            raise HTTPException(status_code=404, detail="Checkpoint not found")
+        return {
+            "checkpoint_id": checkpoint_id,
+            "prompt": supervisor.compiler.compile_handoff_context(manifest),
+        }
 
     @app.post("/api/checkpoints/{checkpoint_id}/resume")
     def resume_checkpoint(checkpoint_id: str) -> dict[str, Any]:

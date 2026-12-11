@@ -431,3 +431,26 @@ def test_pending_context_preview_and_auto_watch_api(tmp_path: Path) -> None:
     assert w_on["watching"] is True
     w_off = client.post("/api/control/watch", json={"enabled": False}).json()
     assert w_off["watching"] is False
+
+
+def test_web_chat_clipboard_handoff_and_prompt_endpoint(tmp_path: Path) -> None:
+    sup = _make_supervisor(tmp_path)
+    app = create_app(sup)
+    client = TestClient(app)
+
+    client.post(
+        "/api/config",
+        json={
+            "source_provider": "codex",
+            "target_provider": "web-chat",
+            "auto_approve": True,
+        },
+    ).raise_for_status()
+
+    trig = client.post("/api/handoff/trigger", json={"reason": "manual_stop", "auto_approve": True}).json()
+    assert trig["state"] == "RUNNING"
+    cp_id = trig["checkpoint_id"]
+
+    prompt_res = client.get(f"/api/checkpoints/{cp_id}/prompt")
+    assert prompt_res.status_code == 200
+    assert "HANDOFF (SCHEMA v0.1)" in prompt_res.json()["prompt"]

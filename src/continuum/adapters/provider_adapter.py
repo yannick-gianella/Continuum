@@ -259,3 +259,28 @@ class ExternalProviderAdapter(MockAgentAdapter):
             self.responses[sid] = text
             return sid
         return super().start(workspace_path, prompt, read_only=read_only)
+
+
+class WebChatAdapter(MockAgentAdapter):
+    """Target adapter for browser-based AI web chats (DeepSeek Web, ChatGPT, Claude, Gemini)."""
+
+    def __init__(self) -> None:
+        super().__init__(provider_name="web-chat", authenticated=True, quota=QuotaStatus.UNKNOWN)
+        self.last_compiled_prompt: str = ""
+
+    def health(self) -> AgentHealth:
+        return AgentHealth(
+            provider="web-chat",
+            available=True,
+            authenticated=True,
+            quota=QuotaStatus.UNKNOWN,
+            quota_detail="WEB_CLIPBOARD",
+            version="web-v1",
+            mode="clipboard-handoff",
+            message="Ready: compiles sanitized prompt for DeepSeek / ChatGPT / Claude Web",
+        )
+
+    def start(self, workspace_path: str, prompt: str, *, read_only: bool = True) -> str:
+        if not read_only:
+            self.last_compiled_prompt = prompt
+        return super().start(workspace_path, prompt, read_only=read_only)
