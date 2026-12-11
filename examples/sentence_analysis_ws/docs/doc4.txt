@@ -1,0 +1,2 @@
+Dopo l'ultimo aggiornamento la sincronizzazione si blocca all'avvio con errore 503.
+Al momento non riesco a completare l'invio dei file.

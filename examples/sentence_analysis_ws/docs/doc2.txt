@@ -1,0 +1,2 @@
+L'app si apre correttamente, ma il pulsante di salvataggio a volte non risponde al primo clic.
+Non ho perso dati, però il comportamento è fastidioso.

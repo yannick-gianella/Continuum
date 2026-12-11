@@ -1,0 +1,2 @@
+La dashboard è chiara e ben leggibile anche su schermi piccoli.
+Sarebbe utile aggiungere un filtro rapido per data nei log.

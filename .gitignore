@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+*.spec
+*.egg-info/
+.env
+.bridge_state/
+.bridge_experiment_state/
+examples/sentence_analysis_ws/partial_analysis.json
+examples/sentence_analysis_ws/qwen_partial_output.txt
+examples/sentence_analysis_ws/final_analysis.json
+examples/sentence_analysis_ws/.git/
