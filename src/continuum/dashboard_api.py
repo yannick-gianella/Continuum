@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -676,8 +677,13 @@ def create_app(supervisor: Supervisor) -> FastAPI:
     @app.get("/assets/logo.jpg")
     @app.get("/favicon.ico")
     def get_logo() -> FileResponse:
-        logo_path = Path(__file__).resolve().parents[2] / "assets" / "logo.jpg"
-        if not logo_path.is_file():
+        meipass = getattr(sys, "_MEIPASS", None)
+        candidates = [
+            Path(meipass) / "assets" / "logo.jpg" if meipass else None,
+            Path(__file__).resolve().parents[2] / "assets" / "logo.jpg",
+        ]
+        logo_path = next((p for p in candidates if p and p.is_file()), None)
+        if not logo_path:
             raise HTTPException(status_code=404, detail="Logo not found")
         return FileResponse(logo_path, media_type="image/jpeg")
 
