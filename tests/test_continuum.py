@@ -412,3 +412,22 @@ def test_conversations_list_and_selected_source_handoff(tmp_path: Path) -> None:
     assert trig["state"] == "RUNNING"
     cp = client.get(f"/api/checkpoints/{trig['checkpoint_id']}").json()
     assert cp["session_id"] == "custom-conv-42"
+
+
+def test_pending_context_preview_and_auto_watch_api(tmp_path: Path) -> None:
+    sup = _make_supervisor(tmp_path)
+    app = create_app(sup)
+    client = TestClient(app)
+
+    # Trigger manual handoff without auto_approve -> HANDOFF_READY + pending_context_preview
+    trig = client.post("/api/handoff/trigger", json={"reason": "manual_stop", "auto_approve": False}).json()
+    assert trig["state"] == "HANDOFF_READY"
+    st = client.get("/api/status").json()
+    assert st["pending_context_preview"] is not None
+    assert "HANDOFF (SCHEMA v0.1)" in st["pending_context_preview"]
+
+    # Toggle Auto-watch on and off
+    w_on = client.post("/api/control/watch", json={"enabled": True}).json()
+    assert w_on["watching"] is True
+    w_off = client.post("/api/control/watch", json={"enabled": False}).json()
+    assert w_off["watching"] is False

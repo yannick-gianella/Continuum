@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import atexit
 import json
+import os
+import subprocess
+import time
 import urllib.error
 import urllib.request
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from continuum.adapters.base import AgentAdapter, ObservedStatus, UnsupportedOperationError
 from continuum.models import (
@@ -50,14 +55,75 @@ class OllamaAdapter(AgentAdapter):
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
         self.sessions: dict[str, OllamaSessionRecord] = {}
+        self._managed_proc: subprocess.Popen[bytes] | None = None
 
-    def _get_installed_models(self) -> list[str]:
-        req = urllib.request.Request(f"{self.base_url}/api/tags", method="GET")
+    def _ensure_endpoint(self) -> str:
+        """If primary 11434 lacks the model but OLLAMA_MODELS exists, start a local server on 11435."""
+        try:
+            models = self._get_installed_models(self.base_url)
+            if any(m == self.model or m.startswith(f"{self.model}:") for m in models):
+                return self.base_url
+        except Exception:
+            pass
+
+        if self.base_url != "http://127.0.0.1:11434":
+            return self.base_url
+
+        models_dir = os.environ.get("OLLAMA_MODELS") or (
+            r"D:\Ollama_Models" if Path(r"D:\Ollama_Models").is_dir() else None
+        )
+        if not models_dir:
+            return self.base_url
+
+        temp_url = "http://127.0.0.1:11435"
+        try:
+            models = self._get_installed_models(temp_url)
+            if any(m == self.model or m.startswith(f"{self.model}:") for m in models):
+                self.base_url = temp_url
+                return temp_url
+        except Exception:
+            pass
+
+        env = os.environ.copy()
+        env["OLLAMA_MODELS"] = models_dir
+        env["OLLAMA_HOST"] = "127.0.0.1:11435"
+        try:
+            self._managed_proc = subprocess.Popen(
+                ["ollama", "serve"],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            atexit.register(self.close)
+            for _ in range(25):
+                try:
+                    urllib.request.urlopen(f"{temp_url}/api/tags", timeout=1).close()
+                    self.base_url = temp_url
+                    return temp_url
+                except Exception:
+                    time.sleep(0.4)
+        except OSError:
+            pass
+        return self.base_url
+
+    def close(self) -> None:
+        if self._managed_proc and self._managed_proc.poll() is None:
+            self._managed_proc.terminate()
+            try:
+                self._managed_proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self._managed_proc.kill()
+        self._managed_proc = None
+
+    def _get_installed_models(self, url: str | None = None) -> list[str]:
+        target = (url or self.base_url).rstrip("/")
+        req = urllib.request.Request(f"{target}/api/tags", method="GET")
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         return [m.get("name", "") for m in data.get("models", [])]
 
     def _generate(self, prompt: str, *, num_predict: int | None = None) -> tuple[str, int, str]:
+        active_url = self._ensure_endpoint()
         options: dict[str, object] = {"temperature": 0.1}
         if num_predict is not None:
             options["num_predict"] = num_predict
@@ -70,7 +136,7 @@ class OllamaAdapter(AgentAdapter):
             }
         ).encode("utf-8")
         req = urllib.request.Request(
-            f"{self.base_url}/api/generate",
+            f"{active_url}/api/generate",
             data=payload,
             headers={"Content-Type": "application/json"},
             method="POST",
@@ -97,7 +163,8 @@ class OllamaAdapter(AgentAdapter):
 
     def health(self) -> AgentHealth:
         try:
-            models = self._get_installed_models()
+            active_url = self._ensure_endpoint()
+            models = self._get_installed_models(active_url)
         except (OSError, urllib.error.URLError, TimeoutError, ValueError) as exc:
             return AgentHealth(
                 provider=self.provider_name,

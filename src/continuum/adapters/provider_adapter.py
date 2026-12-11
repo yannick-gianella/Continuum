@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 import uuid
 from dataclasses import dataclass
+from pathlib import Path
 
 from continuum.adapters.mock_adapter import MockAgentAdapter, MockSessionState
 from continuum.models import AgentHealth, QuotaStatus
@@ -172,6 +173,19 @@ class ExternalProviderAdapter(MockAgentAdapter):
         if choices:
             return str(choices[0].get("message", {}).get("content", "")).strip()
         return ""
+
+    def discover(self, workspace_path: str) -> list[str]:
+        if self.spec.id == "claude-code":
+            claude_dir = Path.home() / ".claude" / "projects"
+            if claude_dir.is_dir():
+                for jsonl in sorted(claude_dir.rglob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)[:5]:
+                    if jsonl.stem not in self.sessions:
+                        self.sessions[jsonl.stem] = MockSessionState(
+                            session_id=jsonl.stem,
+                            workspace_path=workspace_path,
+                            goal=f"Claude Code session ({jsonl.stem})",
+                        )
+        return super().discover(workspace_path)
 
     def health(self) -> AgentHealth:
         has_key = bool(self._api_key())

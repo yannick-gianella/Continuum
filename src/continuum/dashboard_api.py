@@ -261,7 +261,11 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
               <div style="font-size:13px;line-height:1.85;margin-bottom:10px;">
                 <div><strong>Active project:</strong> <span id="proj-name">—</span> (<span id="ws-branch">—</span>) &mdash; <span id="ws-path" style="color:var(--muted);font-size:12px;">—</span></div>
                 <div><strong>Modified files:</strong> <span id="ws-modified">0</span> | <strong>Workspace lock:</strong> <span id="ws-lock">none</span> | <strong>Last checkpoint:</strong> <span id="cp-id">None</span></div>
-                <div><strong>Auto-failover:</strong> <span id="failover-label">Enabled</span> (<a href="#" onclick="toggleFailover();return false;" style="color:#14b8a6;">toggle</a>)</div>
+                <div><strong>Auto-failover:</strong> <span id="failover-label">Enabled</span> (<a href="#" onclick="toggleFailover();return false;" style="color:#14b8a6;">toggle</a>) | <strong>Auto-watch:</strong> <span id="watch-label">Off</span> (<a href="#" onclick="toggleWatch();return false;" style="color:#14b8a6;">toggle</a>)</div>
+              </div>
+              <div id="pending-preview-wrap" style="display:none;margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--warn-bg);border:1px solid rgba(245,158,11,0.35);">
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--warn);margin-bottom:6px;">Preview: Context to be sent to target</div>
+                <pre id="pending-preview-text" style="display:block;margin:0;max-height:140px;overflow-y:auto;font-size:11px;"></pre>
               </div>
               <div class="actions">
                 <button class="primary" id="btn-transfer" onclick="transferWorkstate()">&#8644; Transfer workstate now</button>
@@ -342,6 +346,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
 
   <script>
     let currentFailover = true;
+    let currentWatching = false;
     let cachedEvents = [];
 
     function toggleTheme() {
@@ -532,8 +537,18 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       const cps = await cpsRes.json();
 
       currentFailover = !!st.failover_enabled;
+      currentWatching = !!st.watching;
       document.getElementById('failover-label').textContent = currentFailover ? 'Enabled' : 'Disabled';
+      document.getElementById('watch-label').textContent = currentWatching ? 'On' : 'Off';
       document.getElementById('bridge-state').textContent = st.state;
+
+      const prevWrap = document.getElementById('pending-preview-wrap');
+      if (st.pending_context_preview) {
+        prevWrap.style.display = 'block';
+        document.getElementById('pending-preview-text').textContent = st.pending_context_preview;
+      } else {
+        prevWrap.style.display = 'none';
+      }
 
       const stepEls = Array.from(document.querySelectorAll('#state-stepper .step'));
       const arrowEls = Array.from(document.querySelectorAll('#state-stepper .step-arrow'));
@@ -609,6 +624,16 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled: !currentFailover })
       });
+      await refresh();
+    }
+
+    async function toggleWatch() {
+      await fetch('/api/control/watch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: !currentWatching })
+      });
+      showToast(!currentWatching ? 'Auto-watch enabled.' : 'Auto-watch stopped.');
       await refresh();
     }
 
@@ -912,5 +937,10 @@ def create_app(supervisor: Supervisor) -> FastAPI:
     def toggle_failover(req: FailoverToggleRequest) -> dict[str, bool]:
         enabled = supervisor.set_failover(req.enabled)
         return {"failover_enabled": enabled}
+
+    @app.post("/api/control/watch")
+    def toggle_watch(req: FailoverToggleRequest) -> dict[str, bool]:
+        watching = supervisor.start_watcher() if req.enabled else supervisor.stop_watcher()
+        return {"watching": watching}
 
     return app

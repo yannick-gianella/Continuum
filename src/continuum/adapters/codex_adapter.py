@@ -2,11 +2,39 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
+from pathlib import Path
 
-from continuum.adapters.mock_adapter import MockAgentAdapter
+from continuum.adapters.mock_adapter import MockAgentAdapter, MockSessionState
 from continuum.models import AgentCapabilities, AgentHealth, QuotaStatus
+
+
+def _discover_codex_jsonl_sessions(workspace_path: str) -> list[MockSessionState]:
+    """Scan ~/.codex/sessions for real local JSONL session files matching workspace."""
+    sessions_root = Path.home() / ".codex" / "sessions"
+    if not sessions_root.is_dir():
+        return []
+    found: list[MockSessionState] = []
+    for jsonl in sorted(sessions_root.rglob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)[:5]:
+        goal = ""
+        try:
+            for line in jsonl.read_text(encoding="utf-8", errors="ignore").splitlines()[:30]:
+                data = json.loads(line)
+                if isinstance(data, dict) and data.get("role") == "user" and data.get("content"):
+                    goal = str(data["content"])[:200]
+                    break
+        except Exception:
+            continue
+        found.append(
+            MockSessionState(
+                session_id=jsonl.stem,
+                workspace_path=workspace_path,
+                goal=goal or f"Codex local session ({jsonl.stem})",
+            )
+        )
+    return found
 
 
 class CodexAdapter(MockAgentAdapter):
@@ -22,6 +50,12 @@ class CodexAdapter(MockAgentAdapter):
         if not self.executable:
             caps.exposes_quota = self.quota != QuotaStatus.UNKNOWN
         return caps
+
+    def discover(self, workspace_path: str) -> list[str]:
+        for s in _discover_codex_jsonl_sessions(workspace_path):
+            if s.session_id not in self.sessions:
+                self.sessions[s.session_id] = s
+        return super().discover(workspace_path)
 
     def health(self) -> AgentHealth:
         if self.executable:

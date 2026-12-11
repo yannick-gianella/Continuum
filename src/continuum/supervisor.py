@@ -74,6 +74,45 @@ class Supervisor:
         self.compiler = compiler or ContextCompiler()
         self._lock = threading.RLock()
         self._subscribers: list[Callable[[AuditEvent], None]] = []
+        self._watch_stop = threading.Event()
+        self._watch_thread: threading.Thread | None = None
+
+    def is_watching(self) -> bool:
+        return self._watch_thread is not None and self._watch_thread.is_alive()
+
+    def start_watcher(self, interval_seconds: float = 3.0) -> bool:
+        with self._lock:
+            if self.is_watching():
+                return True
+            self._watch_stop.clear()
+
+            def _loop() -> None:
+                while not self._watch_stop.wait(interval_seconds):
+                    try:
+                        with self._lock:
+                            if self.ctx.state != BridgeState.RUNNING or not self.ctx.failover_enabled:
+                                continue
+                            src = self.adapters.get(self.ctx.source_provider)
+                            sid = self.ctx.source_session_id
+                        if not src:
+                            continue
+                        obs = src.observe(sid)
+                        if obs.interrupt_reason is not None:
+                            self.handle_interrupt(obs.interrupt_reason)
+                    except Exception:
+                        pass
+
+            self._watch_thread = threading.Thread(target=_loop, daemon=True, name="continuum-watch")
+            self._watch_thread.start()
+            self._emit("watcher_started", f"Auto-watch enabled (interval={interval_seconds}s)")
+            return True
+
+    def stop_watcher(self) -> bool:
+        with self._lock:
+            self._watch_stop.set()
+            self._watch_thread = None
+            self._emit("watcher_stopped", "Auto-watch stopped")
+            return False
 
     def subscribe(self, callback: Callable[[AuditEvent], None]) -> None:
         self._subscribers.append(callback)
@@ -485,6 +524,11 @@ class Supervisor:
                 if self.ctx.last_checkpoint_id
                 else None
             )
+            pending_preview = None
+            if self.ctx.pending_approval_checkpoint:
+                pending_m = self.store.load_manifest(self.ctx.pending_approval_checkpoint)
+                if pending_m:
+                    pending_preview = self.compiler.compile_handoff_context(pending_m)
             return {
                 "project_id": self.ctx.project_id,
                 "state": self.ctx.state.value,
@@ -493,8 +537,10 @@ class Supervisor:
                 "active_provider": self.ctx.active_provider,
                 "active_session_id": self.ctx.active_session_id,
                 "failover_enabled": self.ctx.failover_enabled,
+                "watching": self.is_watching(),
                 "last_checkpoint_id": self.ctx.last_checkpoint_id,
                 "pending_approval_checkpoint": self.ctx.pending_approval_checkpoint,
+                "pending_context_preview": pending_preview,
                 "last_error": self.ctx.last_error,
                 "workspace": ws_state.model_dump(),
                 "agents": agents,
