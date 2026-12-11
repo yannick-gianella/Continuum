@@ -189,7 +189,10 @@ class Supervisor:
         """Execute state machine transition on limit, error, or manual handoff request."""
         t0 = time.perf_counter()
         with self._lock:
-            if self.ctx.state not in (BridgeState.RUNNING, BridgeState.PAUSED, BridgeState.RECOVERY):
+            allowed = (BridgeState.RUNNING, BridgeState.PAUSED, BridgeState.RECOVERY)
+            if reason == InterruptReason.MANUAL_STOP:
+                allowed = (*allowed, BridgeState.BLOCKED)
+            if self.ctx.state not in allowed:
                 return HandoffResult(
                     checkpoint_id=self.ctx.last_checkpoint_id,
                     state=self.ctx.state,

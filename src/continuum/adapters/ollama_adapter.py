@@ -155,7 +155,15 @@ class OllamaAdapter(AgentAdapter):
     def snapshot(self, session_id: str) -> AgentSessionSnapshot:
         rec = self.sessions.get(session_id)
         if not rec:
-            raise UnsupportedOperationError(f"Session {session_id} not found")
+            return AgentSessionSnapshot(
+                session_id=session_id,
+                provider=self.provider_name,
+                goal="Continue interrupted local Ollama session in target environment",
+                constraints=["Preserve workspace state and avoid redoing completed steps"],
+                completed=["Initial local Ollama work"],
+                pending=["Complete remaining task in target environment"],
+                test_summary=TestSummary(),
+            )
         return AgentSessionSnapshot(
             session_id=rec.session_id,
             provider=self.provider_name,
