@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "continuum"
-version = "1.0.0"
+version = "1.1.0"
 description = "Local vendor-independent operational continuity bridge between AI coding agents"
 readme = "README.md"
 requires-python = ">=3.11"

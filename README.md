@@ -30,7 +30,9 @@
 ## Key Features
 
 - **Lightweight Desktop App:** launches in a dedicated window (`launch_app.py` / `start_continuum.bat`) without browser tabs or address bars, or runs quietly in the Windows System Tray (`--tray`).
-- **Environment &rarr; Environment Handoff:** select your current environment/chat (with live **Pick conversation** support) and your target environment (with **Start in a new conversation** option).
+- **Environment &rarr; Environment Handoff:** select your current environment/chat (with live **Pick conversation** and local Codex/Claude session discovery) and your target environment (with **Start in a new conversation** option).
+- **Web Chat Clipboard Handoff (`v1.1.0`):** transfer sanitized workstate prompts with one click (**Copy Handoff Prompt**) directly into **DeepSeek Web**, **ChatGPT**, **Claude**, or **Gemini** in your browser.
+- **Auto-Watch &amp; Context Preview (`v1.1.0`):** optional background watcher that detects limits automatically, plus a live preview of the exact compiled context in **6. Ready** before you approve.
 - **Automatic Workstate Capture:** no manual prompt box; automatically reads Git status, branch, modified files, workspace lock, and checkpoint metadata.
 - **Live Console &amp; 8-Stage LED Stepper:** real-time LED pipeline (`1. Active &rarr; ... &rarr; 8. Verified`), animated pulse bridge, live SSE **Live Console** with log filtering, **JSON Checkpoint Status**, and **Light / Dark** theme toggle.
 - **Auto-Discovered Local Projects:** scans local Git repositories (Desktop, Documents, current folder) and lists them ready to select.
@@ -89,6 +91,7 @@ Every handoff follows a deterministic, single-transition state machine:
 | **Google Gemini** (`gemini-api`) | Gemini `generateContent` API | `GEMINI_API_KEY` (optional) |
 | **DeepSeek** (`deepseek-api`) | Chat Completions API | `DEEPSEEK_API_KEY` (optional) |
 | **Mistral** (`mistral-api`) | Chat Completions API | `MISTRAL_API_KEY` (optional) |
+| **Web Chat** (`web-chat`) | Clipboard Handoff (`Copy Handoff Prompt` + quick links) | Browser (`DeepSeek` / `ChatGPT` / `Claude` / `Gemini`) |
 
 <details>
 <summary><strong>CLI commands, automated tests &amp; standalone .exe build (click to expand)</strong></summary>

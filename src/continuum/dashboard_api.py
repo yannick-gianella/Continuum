@@ -707,7 +707,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
 
 
 def create_app(supervisor: Supervisor) -> FastAPI:
-    app = FastAPI(title="Continuum", version="1.0.0")
+    app = FastAPI(title="Continuum", version="1.1.0")
     event_queues: list[asyncio.Queue[str]] = []
 
     def _on_event(ev: Any) -> None:
