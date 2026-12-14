@@ -70,11 +70,11 @@
 flowchart LR
     SRC["Current Environment<br/>(Codex / Claude / Ollama / Antigravity)"] --> SUP["Supervisor + Policy<br/>State Machine &amp; Git Lock"]
     SUP --> CP["Checkpoint Store<br/>SQLite + Manifest v0.1 (SHA-256)"]
-    SUP --> TGT["Target Environment<br/>(Antigravity / Ollama / Cloud API)"]
+    SUP --> TGT["Target Environment<br/>(Antigravity / Ollama / Cloud API / Web Chat)"]
     SUP --> UI["Control Center App<br/>FastAPI + SSE (127.0.0.1:8765)"]
 ```
 
-Every handoff follows a deterministic, single-transition state machine:
+Continuum supports handoffs across **local models, CLI agents, cloud APIs, and browser Web Chats** (DeepSeek, ChatGPT, Claude, Gemini). Every handoff follows a deterministic, single-transition state machine:
 
 `RUNNING` &rarr; `LIMIT_REACHED` &rarr; `QUIESCING` &rarr; `SNAPSHOTTING` &rarr; `VALIDATING` &rarr; `HANDOFF_READY` &rarr; `TARGET_STARTING` &rarr; `TARGET_VERIFIED` &rarr; `RUNNING`
 
