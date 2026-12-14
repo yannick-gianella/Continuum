@@ -34,7 +34,7 @@
 - **Web Chat Clipboard Handoff (`v1.1.0`):** transfer sanitized workstate prompts with one click (**Copy Handoff Prompt**) directly into **DeepSeek Web**, **ChatGPT**, **Claude**, or **Gemini** in your browser.
 - **Auto-Watch &amp; Context Preview (`v1.1.0`):** optional background watcher that detects limits automatically, plus a live preview of the exact compiled context in **6. Ready** before you approve.
 - **Automatic Workstate Capture:** no manual prompt box; automatically reads Git status, branch, modified files, workspace lock, and checkpoint metadata.
-- **Live Console &amp; 8-Stage LED Stepper:** real-time LED pipeline (`1. Active &rarr; ... &rarr; 8. Verified`), animated pulse bridge, live SSE **Live Console** with log filtering, **JSON Checkpoint Status**, and **Light / Dark** theme toggle.
+- **Live Console &amp; 8-Stage LED Stepper:** real-time LED pipeline (`1. Active → ... → 8. Verified`), animated pulse bridge, live SSE **Live Console** with log filtering, **JSON Checkpoint Status**, and **Light / Dark** theme toggle.
 - **Auto-Discovered Local Projects:** scans local Git repositories (Desktop, Documents, current folder) and lists them ready to select.
 - **Integrity &amp; Safety:** atomic SQLite checkpoints, **SHA-256** artifact verification, workspace write-lock protection, explicit approval gates for remote actions, and **Windows DPAPI** local encryption.
 
@@ -42,24 +42,25 @@
 
 ## Quick Start
 
-### 1. Requirements
-- **Windows 10/11** (or Linux/macOS for CLI/API)
-- **Python 3.11+** and **Git**
-- Python dependencies:
-  ```powershell
-  pip install fastapi uvicorn pydantic pytest httpx
-  ```
+### Option A — Windows Standalone Executable (No Python Required)
+1. Download **`Continuum.exe`** from the latest [GitHub Release](https://github.com/yannick-gianella/Continuum/releases).
+2. Double-click `Continuum.exe` to open the desktop app.
 
-### 2. Launch Continuum
-- **1-click on Windows:** double-click `start_continuum.bat`
-- **From terminal (opens dedicated desktop window):**
-  ```powershell
-  python launch_app.py
-  ```
-- **In background via Windows System Tray:**
-  ```powershell
-  python launch_app.py --tray
-  ```
+### Option B — Run from Source
+1. **Requirements:** **Python 3.11+** and **Git**
+   ```powershell
+   pip install fastapi uvicorn pydantic pytest httpx
+   ```
+2. **Launch Continuum:**
+   - **1-click on Windows:** double-click `start_continuum.bat`
+   - **From terminal (opens dedicated desktop window):**
+     ```powershell
+     python launch_app.py
+     ```
+   - **In background via Windows System Tray:**
+     ```powershell
+     python launch_app.py --tray
+     ```
 
 ---
 
@@ -85,7 +86,7 @@ Every handoff follows a deterministic, single-transition state machine:
 | :--- | :--- | :--- |
 | **Local Ollama** (`ollama/<model>`) | Local HTTP (`127.0.0.1:11434` / `OLLAMA_MODELS`) | No API key required |
 | **OpenAI Codex** (`codex`) | CLI / App Server JSON-RPC + simulated fallback | `codex` in `PATH` (optional) |
-| **Google Antigravity** (`antigravity`, `antigravity-conv`) | CLI / `ConversationService` | Antigravity environment |
+| **Google Antigravity** (`antigravity`, `antigravity-conv`) | `agy` CLI / `ConversationService` | `agy` in `PATH` or Antigravity session |
 | **Anthropic** (`claude-code`, `anthropic-api`) | `claude` CLI / Messages API | `ANTHROPIC_API_KEY` (optional) |
 | **OpenAI** (`openai-api`) | Chat Completions API | `OPENAI_API_KEY` (optional) |
 | **Google Gemini** (`gemini-api`) | Gemini `generateContent` API | `GEMINI_API_KEY` (optional) |
